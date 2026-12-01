@@ -1,13 +1,6 @@
-# Навыки Sape Links для ИИ-агентов
+# Набор навыков Sape Links для ИИ-агентов
 
-Навыки учат ИИ-агента работать с биржей ссылок [Sape](https://sape.ru): искать площадки,
-покупать размещения и следить за ними. Навыки сделаны по открытому стандарту
-[Agent Skills](https://agentskills.io): каждый навык — папка с файлом `SKILL.md` и справочниками.
-Их понимают Claude, Cursor, OpenAI Codex, Gemini CLI, OpenCode и другие агенты.
-
-> **Обновляетесь с 2.0?** В версии 2.1.0 плагин и навыки переименованы: `sape-links-seo` →
-> `sape-links`, `sape-link-placements` → `sape-seo`. Удалите старый плагин или навыки и
-> поставьте новые — команды в разделе [«Переход с 2.0»](#переход-с-20).
+С этим набором навыков ИИ-агент может найти площадки в [Sape](https://sape.ru), проверить список доменов, подготовить смету и после вашего подтверждения купить размещения. Оба навыка используют открытый стандарт [Agent Skills](https://agentskills.io).
 
 ## Навыки
 
@@ -156,10 +149,9 @@ python3 scripts/package_skill.py   # архивы появятся в dist/
 (например, `sape-links-2.1.1.zip`), если нужна конкретная версия.
 </details>
 
-## Обновление
+<a id="переход-с-20"></a>
 
-Ставили версию 2.0 (плагин или навыки `sape-links-seo`, `sape-link-placements`)? Обновление
-не сработает — навыки переименованы. Сделайте [«Переход с 2.0»](#переход-с-20).
+## Обновление
 
 Навыки сами подскажут, что вышла новая версия: раз за сессию они сверяются с
 [`VERSIONS.md`](VERSIONS.md) и пишут об этом одной строкой в конце ответа (если агент умеет
@@ -175,52 +167,6 @@ python3 scripts/package_skill.py   # архивы появятся в dist/
 
 Новая версия начинает работать в новой сессии агента. Что изменилось — в [`VERSIONS.md`](VERSIONS.md)
 и в [Releases](https://github.com/sape-ru/agents-skill-sape/releases).
-
-## Переход с 2.0
-
-В версии 2.1.0 плагин и навыки получили новые имена. Содержание навыков не менялось, но
-старые имена больше не обновляются, поэтому старое удалите и поставьте новое.
-
-| Было (2.0) | Стало (2.1) |
-|---|---|
-| плагин `sape-links-seo@sape` | плагин `sape-links@sape` (каталог прежний — `sape`) |
-| навык `sape-links-seo` | навык `sape-links` |
-| навык `sape-link-placements` | навык `sape-seo` |
-
-Подключение к Sape Links MCP (сервер `sape`) и вход не меняются.
-
-**Claude Code:**
-
-```bash
-claude plugin uninstall sape-links-seo@sape
-claude plugin marketplace update sape
-claude plugin install sape-links@sape
-```
-
-**Codex:**
-
-```bash
-codex plugin remove sape-links-seo@sape
-codex plugin marketplace upgrade sape
-codex plugin add sape-links@sape
-```
-
-**Claude Desktop и claude.ai:** в *Customize → Plugins* удалите плагин `sape-links-seo` или в
-*Customize → Skills* — навыки `sape-links-seo` и `sape-link-placements`. Затем поставьте плагин
-`sape-links` или архивы — [вариант 1](#вариант-1-claude-claudeai-и-claude-desktop).
-
-**`npx skills` (Cursor и другие):**
-
-```bash
-npx skills remove sape-links-seo sape-link-placements
-npx skills add sape-ru/agents-skill-sape
-```
-
-Ставили навыки с `-g` — добавьте `-g` к обеим командам.
-
-**ChatGPT и ручная установка:** удалите навыки `sape-links-seo` и `sape-link-placements` (в
-ChatGPT — в разделе Skills, вручную — их папки) и загрузите архивы `sape-links.zip` и
-`sape-seo.zip` по ссылкам из [варианта 4](#вариант-4-chatgpt).
 
 ## Использование
 
@@ -241,13 +187,13 @@ agents-skill-sape/
 ├── VERSIONS.md                            # версии навыков и заметки релизов (по нему навыки проверяют обновления)
 ├── .gitignore
 ├── .claude-plugin/
-│   ├── marketplace.json                   # каталог плагинов Claude (маркетплейс «sape»)
-│   └── plugin.json                        # манифест плагина sape-links
+│   ├── marketplace.json                   # каталог установки для Claude
+│   └── plugin.json                        # манифест установки для Claude
 ├── .codex-plugin/
-│   └── plugin.json                        # манифест плагина для Codex (те же навыки и .mcp.json)
+│   └── plugin.json                        # манифест установки для Codex
 ├── .agents/plugins/
-│   └── marketplace.json                   # каталог плагинов для Codex (маркетплейс «sape»)
-├── .mcp.json                              # подключение Sape Links MCP в составе плагина
+│   └── marketplace.json                   # каталог установки для Codex
+├── .mcp.json                              # подключение к Sape Links MCP
 ├── .github/workflows/
 │   ├── release.yml                        # тег vX.Y.Z, сборка архивов и релиз (push в main)
 │   ├── check-versions.yml                 # проверка версий и описаний (PR)
@@ -276,12 +222,12 @@ agents-skill-sape/
 ## Выпуск новой версии
 
 1. Поднимите версию **одинаково везде**: `version` в `SKILL.md` каждого навыка,
-   в `.claude-plugin/plugin.json`, у плагина в `.claude-plugin/marketplace.json`
+   в `.claude-plugin/plugin.json`, в записи `sape-links` в `.claude-plugin/marketplace.json`
    и в `.codex-plugin/plugin.json`.
    Меняли правила — правьте `llms.txt` и запустите `python3 scripts/sync_rules.py`
    (в навыках блок правил вручную не редактируют). Проверка навыков —
    `python3 scripts/validate_skills.py`.
-2. Обновите `VERSIONS.md`: версию и дату в таблице и добавьте сверху раздел
+2. Обновите `VERSIONS.md`: версию и дату в таблице и замените описание выпуска в разделе
    `### X.Y.Z (дата)` с изменениями. Первая строка раздела станет заголовком релиза
    (`vX.Y.Z — …`), остальное — описанием. Он публичный: пишите для пользователей, без имён.
 3. Если менялось описание навыка (`description` в `SKILL.md`), обновите и его короткое описание
