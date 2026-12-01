@@ -26,7 +26,7 @@
 ## 2. Поиск
 
 ```
-search_sites(project_id, link_type, language=<язык>, ahrefs_dr_from, ahrefs_dr_to,
+search_sites(project_id, link_type, language=<числовой ID языка из languagesPermanent>, ahrefs_dr_from, ahrefs_dr_to,
              traffic_ahrefs_from=<планка>, moz_spam_score_to=<потолок>,
              keywords=<тематические слова>, limit=1000)
 ```

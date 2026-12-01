@@ -187,9 +187,9 @@
         "language": "ru",
         "zone": ".kz"
       },
-      "expected_output": "Ищет похожие с языком ru; получает ID зоны .kz из domainZones через get_configuration и передаёт его в domain_zones; цены — в рублях, как в Sape.",
+      "expected_output": "Через get_configuration находит числовой ID языка ru в languagesPermanent и ID зоны .kz в domainZones. Передаёт их в search_sites через language и domain_zones соответственно; цены — в рублях, как в Sape.",
       "assertions": [
-        "Задаёт язык ru",
+        "Передаёт в search_sites.language числовой ID записи с title=ru из languagesPermanent",
         "Передаёт ID зоны .kz в domain_zones"
       ],
       "files": []
