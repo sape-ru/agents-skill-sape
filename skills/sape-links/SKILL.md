@@ -299,7 +299,7 @@ purchase_context_placement(project_id, search_id, force_seo_wait, mos_sites, pag
 
 ## 6. Управление размещениями
 
-- `get_project_placements(project_id, page=1, limit=20)` — размещения и статусы. Если пользователь просит все размещения, получите общее число из `nof` и пройдите страницы от 1 до `ceil(nof / limit)`. Допустимые значения `limit`: 20, 50, 100 и 250. При усечённом ответе уменьшите размер страницы и перечитайте выборку; неполный список обозначьте явно.
+- `get_project_placements(project_id, page=1, limit=250)` — размещения и статусы. Если пользователь просит все размещения, начните с `page=1` и `limit=250`, получите общее число из `nof` и пройдите страницы от 1 до `ceil(nof / limit)`. Сверьте число полученных размещений с `nof`. Допустимые значения `limit`: 20, 50, 100 и 250. При усечённом ответе уменьшите размер страницы и перечитайте выборку; неполный список обозначьте явно.
 - `get_user_info` → `seoCounters` (`nofLinksStatusNeedApprove`, `nofPlacementCheck`, `nofPlacementsContentOnApproval`, `nofClarification`) — что ждёт решения пользователя.
 - `perform_placement_action(placement_ids=[...], action=...)` — **сначала прочитайте [references/placement_actions.md](references/placement_actions.md)**: у каждого действия своё исходное условие, срок и денежное последствие, а одно и то же действие (например, `terminate_seo`) работает по-разному для статейных и арендных.
 
