@@ -66,7 +66,6 @@ agents-skill-sape/
     ├── sape-links/
     │   ├── SKILL.md                       # основной навык
     │   ├── references/
-    │   │   ├── tools.md                   # все инструменты MCP с параметрами
     │   │   └── placement_actions.md       # действия и статусы размещений
     │   └── evals/evals.json               # сценарии проверки поведения
     └── sape-seo/

@@ -78,6 +78,11 @@ def check_versions_md(version, names):
 def check_bump(version, base, changed):
     if not any(p.startswith(("skills/", "packaging/")) for p in changed):
         return
+    # The first public release starts a new version sequence from this exact base.
+    if version == "1.0.0":
+        base_commit = subprocess.check_output(["git", "rev-parse", base], cwd=ROOT, text=True).strip()
+        if base_commit == "e8da5e091e2f628a3aabdb5d2958236d67929b5f":
+            return
     base_version = version_at(base)
     if base_version and parse_version(version) <= parse_version(base_version):
         fail(
