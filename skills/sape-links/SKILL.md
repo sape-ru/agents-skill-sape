@@ -1,6 +1,6 @@
 ---
 name: sape-links
-version: 2.1.0
+version: 2.1.1
 description: Работа с биржей ссылок Sape Links через её MCP-сервер — подключение и вход, проекты, продвигаемые URL и анкоры, поиск площадок-доноров, покупка статейных размещений (статья, обзор, ссылка в новости, ссылка в архиве) и арендных ссылок (блочные, контекстные), Избранное и чёрный список, управление размещениями и их статусами. Используй, когда пользователь хочет что-либо сделать в Sape или нужны правила подключения и трат Sape, даже если он не называет платформу по имени. Чтобы подобрать площадки под проект или проверить список доноров, используй sape-seo. Не используй для SEO-аудита, подбора ключевых слов и написания текстов.
 ---
 
@@ -103,7 +103,7 @@ description: Работа с биржей ссылок Sape Links через е�
 
 ## Как называются инструменты
 
-MCP-сервер отдаёт инструменты по именам без префикса (`get_user_info`, `create_project`). Агент может добавлять префикс — например, Claude показывает `mcp__sape__get_user_info`. Навык пишет имена без префикса; вызывайте в той форме, которую ожидает ваш агент. Полный список из 28 инструментов с параметрами — [references/tools.md](references/tools.md). Если справочник и список инструментов в вашей сессии расходятся, верьте списку в сессии.
+MCP-сервер отдаёт инструменты по именам без префикса (`get_user_info`, `create_project`). Агент может добавлять префикс — например, Claude показывает `mcp__sape__get_user_info`. Навык пишет имена без префикса; вызывайте в той форме, которую ожидает ваш агент. Актуальные инструменты и схемы параметров возвращает подключённый MCP-сервер через `tools/list`.
 
 ## Из чего состоит работа в Sape
 
@@ -114,7 +114,7 @@ MCP-сервер отдаёт инструменты по именам без п
 - **Текст (анкор)** — анкорный текст, привязанный к URL; `#a#...#/a#` помечает часть, которая станет ссылкой. Добавляется через `add_texts`, у одного URL может быть несколько текстов. Ограничить, сколько раз текст используется, — `set_limits`.
 - **Статья** — полная HTML-статья заказчика для формата «Статья» (`news`). Проходит модерацию (обычно 1–2 рабочих дня); купить можно только одобренную.
 - **Размещение** — купленная ссылка; после покупки она проходит цепочку статусов.
-- **Избранное** — именованные списки доменов-доноров: отобранные площадки сохраняются в аккаунте и видны в интерфейсе.
+- **Избранное** — списки доменов для проверки своих доноров. В списке видны доступность и цены по форматам. В нём также можно сохранять отобранные площадки.
 - **Чёрный список** — домены, которые никогда не предлагать: общий для аккаунта или для проекта.
 
 ## Форматы
@@ -214,7 +214,7 @@ add_texts(project_id=PROJECT_ID, urls_texts=[
 - `favorite_lists_ids`, `is_in_favorite_lists` — искать по Избранному
 - `order_by`, `page`, `limit` (до 1000)
 
-Фильтров по доменной зоне, стране и тематике у `search_sites` нет: зону фильтруйте по окончанию домена у себя и скажите об этом.
+Для всех трёх видов поиска задайте нужные фильтры по ID: `domain_zones` — доменные зоны, `regions` — страны и регионы, `categories` — тематики. Получите ID через `get_configuration(sections=[...])`. Запрашивайте только нужные разделы: `domainZones`, `worldwideRegions` или `worldwideCategories`. Для полного списка результатов переходите по страницам поиска с теми же фильтрами.
 
 **Арендные (блочные и контекстные):** `search_rent_sites(url_id, ...)` и `search_context_sites(url_id, keywords, ...)` — по URL, `keywords` у контекстных обязателен. Работают асинхронно: инструмент сам опрашивает результат до ~150 секунд; если пришло `_timed_out: true` — повторите вызов. Фильтры: `price_rent_from` / `_to` (цена за месяц), метрики Ahrefs/Moz/Majestic/Semrush, `yandex_sqi_*` (ИКС), `traffic_yandex_from`, `nof_pages_google_*` / `nof_pages_yandex_*`, `site_languages` (список), `domain_zones`, `donor_domain`, `is_credit_available`, `favorite_lists_ids`, `is_in_favorite_lists`.
 
@@ -236,18 +236,17 @@ data:
 
 ## 4. Отобранные площадки и исключения
 
-**Избранное** денег не тратит, подтверждение не нужно.
+**Проверка своего списка через Избранное.** Возьмите домены из выгрузки или списка пользователя, выделите имена без схемы, путей и `www`, уберите повторы. Используйте выбранный пользователем список или создайте отдельный. Добавление доменов сохраняет их в аккаунте и не расходует баланс.
 
 ```
-favorites_get_lists()                                         # списки с количеством доменов
-favorites_add_list(name="Проверенные доноры — кибербез")       # → LIST_ID
-favorites_add_domains(lists_ids=[LIST_ID], sites_ids=[100500]) # из search_sites
-favorites_add_domains(lists_ids=[LIST_ID], domains_ids=[77])   # domainId из арендного поиска
-search_sites(project_id, link_type="link", favorite_lists_ids=[LIST_ID])
+favorites_add_list(name="Доноры конкурентов")  # ID нового списка
+favorites_add_domains(lists_ids=[LIST_ID], domains_names=["example.org", "example.net"])
+favorites_get_domains(favorite_list_id=LIST_ID, page=1, limit=250)
 ```
 
-- `favorites_add_domains` принимает `sites_ids`, `domains_ids` или `domains_names` (без схемы и `www`) — хотя бы один вид.
-- `favorites_get_domains(favorite_list_id, page, limit, order_name, domain_zones, is_available_to_buy)` — домены списка с ценами по форматам.
+Пройдите все страницы списка и сопоставьте строки с исходными доменами. Покажите доступность и цены по формату. Если нужны только доступные домены, передайте `is_available_to_buy=true`. Отдельно отметьте домены, по которым нет данных. Для подбора внутри списка передайте `favorite_lists_ids=[LIST_ID]` и `is_in_favorite_lists=true` в `search_sites`, `search_rent_sites` или `search_context_sites`. Один домен можно проверить через `donor_domain` без сохранения списка.
+
+- Существующие списки возвращает `favorites_get_lists`. Для сохранения площадок из результатов `favorites_add_domains` также принимает `sites_ids` и `domains_ids`.
 - `favorites_rename_list`, `favorites_move_domains`, `favorites_delete_domains` (без `list_ids` — убирает из **всех** списков), `favorites_delete_list` (`is_delete_sites=false` переносит домены в общий список).
 - Системные списки «Все» (`listType=1`) и «Без списка» (`listType=2`) не переименовываются и не удаляются.
 
@@ -300,7 +299,7 @@ purchase_context_placement(project_id, search_id, force_seo_wait, mos_sites, pag
 
 ## 6. Управление размещениями
 
-- `get_project_placements(project_id)` — размещения и статусы (статейные и арендные).
+- `get_project_placements(project_id, page=1, limit=20)` — размещения и статусы. Если пользователь просит все размещения, получите общее число из `nof` и пройдите страницы от 1 до `ceil(nof / limit)`. Допустимые значения `limit`: 20, 50, 100 и 250. При усечённом ответе уменьшите размер страницы и перечитайте выборку; неполный список обозначьте явно.
 - `get_user_info` → `seoCounters` (`nofLinksStatusNeedApprove`, `nofPlacementCheck`, `nofPlacementsContentOnApproval`, `nofClarification`) — что ждёт решения пользователя.
 - `perform_placement_action(placement_ids=[...], action=...)` — **сначала прочитайте [references/placement_actions.md](references/placement_actions.md)**: у каждого действия своё исходное условие, срок и денежное последствие, а одно и то же действие (например, `terminate_seo`) работает по-разному для статейных и арендных.
 
@@ -320,7 +319,6 @@ purchase_context_placement(project_id, search_id, force_seo_wait, mos_sites, pag
 
 ## Ссылки
 
-- [references/tools.md](references/tools.md) — все 28 инструментов с параметрами
 - [references/placement_actions.md](references/placement_actions.md) — действия, статусы, сроки и денежные последствия
 - Приложение Sape Links: https://api-links.sape.ru · API: https://api-links.sape.ru/api/
 - MCP: `https://mcp-links.sape.ru/mcp`
