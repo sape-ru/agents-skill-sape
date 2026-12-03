@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Проверки PR перед релизом — аналог check-versions.mjs из marketingskills.
+"""Проверки PR перед релизом.
 
     python3 scripts/check_versions.py --base origin/main
 
