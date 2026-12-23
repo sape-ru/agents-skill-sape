@@ -1,6 +1,6 @@
 ---
 name: sape-links
-version: 1.0.1
+version: 1.1.0
 description: Работа с биржей ссылок Sape Links через её MCP-сервер — подключение и вход, проекты, продвигаемые URL и анкоры, поиск площадок-доноров, покупка статейных размещений (статья, обзор, ссылка в новости, ссылка в архиве) и арендных ссылок (блочные, контекстные), Избранное и чёрный список, управление размещениями и их статусами. Используй, когда пользователь хочет что-либо сделать в Sape или нужны правила подключения и трат Sape, даже если он не называет платформу по имени. Чтобы подобрать площадки под проект или проверить список доноров, используй sape-seo. Не используй для SEO-аудита, подбора ключевых слов и написания текстов.
 ---
 
@@ -205,9 +205,9 @@ add_texts(project_id=PROJECT_ID, urls_texts=[
 - `favorite_lists_ids`, `is_in_favorite_lists` — искать по Избранному
 - `order_by`, `page`, `limit` (до 1000)
 
-Для всех трёх видов поиска задайте нужные фильтры по ID: `domain_zones` — доменные зоны, `regions` — страны и регионы, `categories` — тематики. Получите ID через `get_configuration(sections=[...])`. Запрашивайте только нужные разделы: `domainZones`, `worldwideRegions` или `worldwideCategories`. Для полного списка результатов переходите по страницам поиска с теми же фильтрами.
+Для всех трёх видов поиска задайте нужные фильтры по ID: `domain_zones` — доменные зоны, `regions` — страны и регионы, `categories` — тематики. Получите ID через `get_configuration(sections=[...])`. Запрашивайте только нужные разделы: `domainZones`, `worldwideRegions` или `worldwideCategories`. Для полного списка переходите по страницам поиска с теми же фильтрами; если страниц много, сначала сузьте фильтры — каждая страница целиком попадает в контекст.
 
-**Арендные (блочные и контекстные):** `search_rent_sites(url_id, ...)` и `search_context_sites(url_id, keywords, ...)` — по URL, `keywords` у контекстных обязателен. Работают асинхронно: инструмент сам опрашивает результат до ~150 секунд; если пришло `_timed_out: true` — повторите вызов. Фильтры: `price_rent_from` / `_to` (цена за месяц), метрики Ahrefs/Moz/Majestic/Semrush, `yandex_sqi_*` (ИКС), `traffic_yandex_from`, `nof_pages_google_*` / `nof_pages_yandex_*`, `site_languages` (список), `domain_zones`, `donor_domain`, `is_credit_available`, `favorite_lists_ids`, `is_in_favorite_lists`.
+**Арендные (блочные и контекстные):** `search_rent_sites(url_id, ...)` и `search_context_sites(url_id, keywords, ...)` — по URL, `keywords` у контекстных обязателен. Работают асинхронно: инструмент сам опрашивает результат до ~150 секунд; если пришло `_timed_out: true` — повторите вызов. Фильтры: `price_rent_from` / `_to` (цена за месяц), метрики Ahrefs/Moz/Majestic/Semrush, `yandex_sqi_*` (ИКС), `traffic_yandex_from`, `nof_pages_google_*` / `nof_pages_yandex_*`, `site_languages` (список), `domain_zones`, `donor_domain`, `is_credit_available`, `favorite_lists_ids`, `is_in_favorite_lists`. Страница по умолчанию — 10 площадок (`limit`: 10, 50, 100 или 250), следующие — через `page`. У каждой площадки не больше `max_pages_per_site` страниц (по умолчанию 10, можно 1–50), от дешёвых к дорогим; `nofPagesTotal` показывает, сколько страниц нашёл поиск.
 
 Ответ арендного поиска — сохраните, он нужен для покупки:
 
@@ -216,7 +216,8 @@ data:
   searchId, forceSeoWait, mosSites, pagesExtra   ← значения поиска, нужные для покупки
   resultList:
     - id, url, domainId, priceFrom, favoriteListsIds
-      pages:
+      nofPagesTotal                              ← сколько страниц нашёл поиск
+      pages:                                     ← не больше max_pages_per_site, от дешёвых к дорогим
         - id (pageId), url, price (за месяц), nofExternalLinks
           snippets: [...]                        ← только у контекстных: фрагменты, куда можно вставить ссылку
 ```
@@ -290,7 +291,17 @@ purchase_context_placement(project_id, search_id, force_seo_wait, mos_sites, pag
 
 ## 6. Управление размещениями
 
-- `get_project_placements(project_id, page=1, limit=250)` — размещения и статусы. Если пользователь просит все размещения, начните с `page=1` и `limit=250`, получите общее число из `nof` и пройдите страницы от 1 до `ceil(nof / limit)`. Сверьте число полученных размещений с `nof`. Допустимые значения `limit`: 20, 50, 100 и 250. При усечённом ответе уменьшите размер страницы и перечитайте выборку; неполный список обозначьте явно.
+`get_project_placements(project_id, status_ids=[...], ...)` — размещения и статусы. Сначала сузьте выборку фильтром, не читайте всё подряд: каждая страница целиком попадает в контекст. Фильтры (все необязательны): `status_ids`, `types`, `url_id`, `has_comments`, `has_unread_comments`, `has_price_changes`, `text` (подстрока анкора), `created_from` и `created_to` (только вместе), сортировка — `order_by`, `order_direction`. `nof` — сколько размещений нашёл фильтр; страницы — `page` и `limit` (20, 50, 100, 250). Полный список ID статусов — в описании параметра `status_ids`.
+
+| Какие размещения нужны | `status_ids` |
+|---|---|
+| Ждут решения или проверки заказчиком | `10` — подтверждение, `11` — уточнение, `26` — проверка контента, `30` — проверка размещения |
+| Размещено | `40` |
+| Заморожено | `60` — вручную, `61` — по балансу |
+| Снято и отменено | `80`, `90` |
+
+- Все размещения — только по явной просьбе: начните с `page=1` и `limit=250`, получите общее число из `nof` и пройдите страницы от 1 до `ceil(nof / limit)`. Если `nof` больше 1000, сначала скажите, сколько это страниц, и предложите фильтр (проект, статус, период); читайте всё после согласия пользователя. Сверьте число полученных размещений с `nof`. При усечённом ответе уменьшите размер страницы и перечитайте выборку; неполный список обозначьте явно.
+- В каждом размещении `siteId` — площадка для `get_site_info`, а `placementActions` — действия, которые `perform_placement_action` может выполнить прямо сейчас.
 - `get_user_info` → `seoCounters` (`nofLinksStatusNeedApprove`, `nofPlacementCheck`, `nofPlacementsContentOnApproval`, `nofClarification`) — что ждёт решения пользователя.
 - `perform_placement_action(placement_ids=[...], action=...)` — **сначала прочитайте [references/placement_actions.md](references/placement_actions.md)**: у каждого действия своё исходное условие, срок и денежное последствие, а одно и то же действие (например, `terminate_seo`) работает по-разному для статейных и арендных.
 
